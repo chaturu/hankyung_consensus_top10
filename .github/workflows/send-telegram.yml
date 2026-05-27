@@ -1,0 +1,34 @@
+name: Send Hankyung Consensus TOP10
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types:
+      - send-hankyung-consensus-top10
+  schedule:
+    # 09:00 KST, Monday-Friday. GitHub cron uses UTC.
+    - cron: "0 0 * * 1-5"
+
+permissions:
+  contents: read
+
+jobs:
+  send-telegram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Send Telegram message
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_MESSAGE_THREAD_ID: ${{ secrets.TELEGRAM_MESSAGE_THREAD_ID }}
+        run: python send_telegram.py

@@ -67,6 +67,7 @@ Secrets 등록 후 `Actions > Send Hankyung Consensus TOP10 > Run workflow`로 �
 ## Google Apps Script로 깨우기
 
 GitHub Actions 스케줄은 몇 분 늦어질 수 있습니다. 더 확실하게 깨우고 싶으면 Google Apps Script의 시간 기반 트리거로 GitHub workflow를 호출하면 됩니다.
+브라우저로 보기 좋은 HTML 안내서는 [`google_alarm_setup.html`](google_alarm_setup.html)에 정리해 두었습니다.
 
 1. GitHub에서 Fine-grained token을 만들고 `Actions: Read and write`, 해당 저장소 접근 권한을 줍니다.
 2. Google Apps Script의 `Project Settings > Script properties`에 `GITHUB_TOKEN`을 저장합니다.
@@ -86,13 +87,15 @@ function wakeHankyungConsensusAction() {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
+      "X-GitHub-Api-Version": "2026-03-10",
     },
     payload: JSON.stringify({ ref: "main" }),
     muteHttpExceptions: false,
   });
 }
 ```
+
+Apps Script의 반복 시간 트리거는 정확히 지정한 초에 실행되지 않고, 선택한 시간대 안에서 약간 랜덤하게 실행될 수 있습니다.
 
 ## 출력 필드
 

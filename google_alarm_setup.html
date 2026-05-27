@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Google Apps Script로 GitHub Actions 깨우기</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #182026;
+        --muted: #65717a;
+        --paper: #fffaf0;
+        --panel: #ffffff;
+        --line: #eadfc9;
+        --accent: #0f7a5f;
+        --accent-soft: #dff4ed;
+        --code: #14213d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        line-height: 1.65;
+        background:
+          radial-gradient(circle at 12% 8%, rgba(15, 122, 95, 0.16), transparent 26rem),
+          radial-gradient(circle at 88% 12%, rgba(245, 183, 77, 0.18), transparent 24rem),
+          linear-gradient(135deg, #fffaf0 0%, #f6efe1 100%);
+      }
+
+      main {
+        width: min(980px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 56px 0 72px;
+      }
+
+      .hero,
+      section {
+        background: rgba(255, 255, 255, 0.88);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        box-shadow: 0 18px 60px rgba(41, 33, 18, 0.08);
+      }
+
+      .hero {
+        padding: 44px;
+        margin-bottom: 22px;
+      }
+
+      section {
+        padding: 30px;
+        margin-top: 18px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(32px, 6vw, 58px);
+        letter-spacing: -0.055em;
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 25px;
+        letter-spacing: -0.035em;
+      }
+
+      p {
+        margin: 0 0 14px;
+      }
+
+      ol,
+      ul {
+        padding-left: 22px;
+      }
+
+      li + li {
+        margin-top: 9px;
+      }
+
+      code,
+      pre {
+        font-family: "Cascadia Mono", "Consolas", monospace;
+      }
+
+      code {
+        padding: 2px 6px;
+        border-radius: 7px;
+        background: #f1eadb;
+      }
+
+      pre {
+        overflow-x: auto;
+        margin: 16px 0 0;
+        padding: 18px;
+        color: #f8fbff;
+        background: var(--code);
+        border-radius: 18px;
+        font-size: 14px;
+      }
+
+      .note {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-left: 5px solid var(--accent);
+        border-radius: 14px;
+        background: var(--accent-soft);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .card {
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: #fffdf8;
+      }
+
+      .card strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      a {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: min(100% - 22px, 980px);
+          padding-top: 24px;
+        }
+
+        .hero,
+        section {
+          border-radius: 20px;
+          padding: 22px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="hero">
+        <p class="eyebrow">Google alarm setup</p>
+        <h1>Google Apps Script로 GitHub Actions 깨우기</h1>
+        <p>
+          Google Apps Script의 시간 기반 트리거가 정해진 시간에 GitHub Actions 워크플로를 호출하고,
+          Actions가 한경 컨센서스 TOP10을 텔레그램으로 보내는 구조입니다.
+        </p>
+        <div class="grid">
+          <div class="card">
+            <strong>1. Google</strong>
+            시간 기반 트리거가 함수를 실행합니다.
+          </div>
+          <div class="card">
+            <strong>2. GitHub</strong>
+            <code>workflow_dispatch</code> API로 Actions를 실행합니다.
+          </div>
+          <div class="card">
+            <strong>3. Telegram</strong>
+            Actions가 여러 chat id로 메시지를 보냅니다.
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <h2>준비물</h2>
+        <ul>
+          <li>GitHub 저장소: <code>chaturu/hankyung_consensus_top10</code></li>
+          <li>GitHub Actions Secret: <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_CHAT_IDS</code></li>
+          <li>GitHub Fine-grained token: 저장소 접근 권한과 <code>Actions: Read and write</code> 권한</li>
+          <li>Google Apps Script 프로젝트: <a href="https://script.google.com/" target="_blank" rel="noreferrer">script.google.com</a></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>1. GitHub 토큰 만들기</h2>
+        <ol>
+          <li>GitHub 오른쪽 위 프로필 → <strong>Settings</strong>로 이동합니다.</li>
+          <li><strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong>로 이동합니다.</li>
+          <li><strong>Generate new token</strong>을 누릅니다.</li>
+          <li>Repository access는 <code>chaturu/hankyung_consensus_top10</code> 저장소만 선택합니다.</li>
+          <li>Repository permissions에서 <code>Actions</code>를 <strong>Read and write</strong>로 설정합니다.</li>
+          <li>토큰을 생성하고 복사합니다. 토큰은 다시 볼 수 없으니 바로 저장해야 합니다.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>2. Apps Script 코드 넣기</h2>
+        <ol>
+          <li><a href="https://script.google.com/" target="_blank" rel="noreferrer">script.google.com</a>에서 <strong>New project</strong>를 만듭니다.</li>
+          <li>프로젝트 이름을 예: <code>Wake Hankyung Consensus Action</code>으로 바꿉니다.</li>
+          <li><code>Code.gs</code>에 아래 코드를 붙여넣습니다.</li>
+        </ol>
+        <pre><code>function wakeHankyungConsensusAction() {
+  const owner = "chaturu";
+  const repo = "hankyung_consensus_top10";
+  const workflow = "send-telegram.yml";
+  const token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
+
+  if (!token) {
+    throw new Error("Script property GITHUB_TOKEN is missing.");
+  }
+
+  const url = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`;
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2026-03-10",
+    },
+    payload: JSON.stringify({ ref: "main" }),
+    muteHttpExceptions: true,
+  });
+
+  const code = response.getResponseCode();
+  const body = response.getContentText();
+  Logger.log(`GitHub response ${code}: ${body}`);
+
+  if (code &lt; 200 || code &gt;= 300) {
+    throw new Error(`GitHub workflow dispatch failed: ${code} ${body}`);
+  }
+}</code></pre>
+      </section>
+
+      <section>
+        <h2>3. 토큰을 Script properties에 저장</h2>
+        <ol>
+          <li>Apps Script 왼쪽 메뉴에서 <strong>Project Settings</strong>를 엽니다.</li>
+          <li><strong>Script properties</strong> 섹션에서 <strong>Add script property</strong>를 누릅니다.</li>
+          <li>Property는 <code>GITHUB_TOKEN</code>, Value는 방금 만든 GitHub 토큰으로 입력합니다.</li>
+          <li><strong>Save script properties</strong>를 누릅니다.</li>
+        </ol>
+        <p class="note">
+          토큰을 코드에 직접 쓰지 않는 이유는 저장소나 화면 공유에서 노출되는 일을 막기 위해서입니다.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. 수동 실행으로 권한 승인</h2>
+        <ol>
+          <li>상단 함수 선택 드롭다운에서 <code>wakeHankyungConsensusAction</code>을 선택합니다.</li>
+          <li><strong>Run</strong>을 누릅니다.</li>
+          <li>권한 승인 창이 나오면 Google 계정을 선택하고, 외부 요청 권한을 승인합니다.</li>
+          <li>GitHub 저장소의 <strong>Actions</strong> 탭에서 새 실행이 생기는지 확인합니다.</li>
+          <li>텔레그램 메시지가 오면 연결이 성공한 것입니다.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>5. 시간 기반 트리거 만들기</h2>
+        <ol>
+          <li>Apps Script 왼쪽 메뉴에서 시계 아이콘 <strong>Triggers</strong>를 엽니다.</li>
+          <li>오른쪽 아래 <strong>Add Trigger</strong>를 누릅니다.</li>
+          <li>Choose which function to run: <code>wakeHankyungConsensusAction</code></li>
+          <li>Select event source: <strong>Time-driven</strong></li>
+          <li>Select type of time based trigger: <strong>Day timer</strong></li>
+          <li>Select time of day: 원하는 시간대를 선택합니다. 예: <strong>8am to 9am</strong></li>
+          <li><strong>Save</strong>를 누릅니다.</li>
+        </ol>
+        <p class="note">
+          Apps Script의 반복 시간 트리거는 정확히 09:00:00에 실행되는 알람이 아니라,
+          선택한 시간대 안에서 약간 랜덤하게 실행될 수 있습니다.
+        </p>
+      </section>
+
+      <section>
+        <h2>문제 확인</h2>
+        <ul>
+          <li>Apps Script 실행 로그: 왼쪽 <strong>Executions</strong> 메뉴에서 오류 메시지를 확인합니다.</li>
+          <li>GitHub Actions 로그: 저장소의 <strong>Actions</strong> 탭에서 워크플로 실행 여부를 확인합니다.</li>
+          <li>텔레그램 미수신: GitHub Secrets의 <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_CHAT_IDS</code> 값을 확인합니다.</li>
+          <li>여러 명 발송: <code>TELEGRAM_CHAT_IDS</code>에 콤마나 줄바꿈으로 최대 10개까지 chat id를 넣습니다.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>참고 문서</h2>
+        <ul>
+          <li><a href="https://developers.google.com/apps-script/guides/triggers/installable" target="_blank" rel="noreferrer">Google Apps Script Installable Triggers</a></li>
+          <li><a href="https://developers.google.com/apps-script/reference/properties" target="_blank" rel="noreferrer">Google Apps Script Properties Service</a></li>
+          <li><a href="https://developers.google.com/apps-script/reference/url-fetch/url-fetch-app" target="_blank" rel="noreferrer">Google Apps Script UrlFetchApp</a></li>
+          <li><a href="https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event" target="_blank" rel="noreferrer">GitHub Create a workflow dispatch event</a></li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

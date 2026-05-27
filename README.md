@@ -27,6 +27,8 @@ python hankyung_consensus_top10.py --json
 python send_telegram.py --dry-run
 ```
 
+텔레그램 메시지 하단에는 CNN Fear & Greed Index도 함께 표시됩니다.
+
 ## 텔레그램 전송 설정
 
 GitHub 저장소의 `Settings > Secrets and variables > Actions > New repository secret`에 아래 값을 등록합니다.

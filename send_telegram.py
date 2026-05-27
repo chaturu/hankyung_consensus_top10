@@ -82,12 +82,10 @@ def send_telegram_message(
     return body
 
 
-def parse_chat_ids(chat_ids: str | None, fallback_chat_id: str | None) -> list[str]:
+def parse_chat_ids(chat_ids: str | None) -> list[str]:
     raw_values = []
     if chat_ids:
         raw_values.extend(re.split(r"[\s,;]+", chat_ids.strip()))
-    if fallback_chat_id:
-        raw_values.extend(re.split(r"[\s,;]+", fallback_chat_id.strip()))
 
     result: list[str] = []
     seen: set[str] = set()
@@ -125,18 +123,17 @@ def main() -> int:
 
     bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_ids_env = os.environ.get("TELEGRAM_CHAT_IDS")
-    fallback_chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     message_thread_id = os.environ.get("TELEGRAM_MESSAGE_THREAD_ID")
 
     try:
-        chat_ids = parse_chat_ids(chat_ids_env, fallback_chat_id)
+        chat_ids = parse_chat_ids(chat_ids_env)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
 
     if not bot_token or not chat_ids:
         print(
-            "환경변수 TELEGRAM_BOT_TOKEN과 TELEGRAM_CHAT_IDS 또는 TELEGRAM_CHAT_ID가 필요합니다.",
+            "환경변수 TELEGRAM_BOT_TOKEN과 TELEGRAM_CHAT_IDS가 필요합니다.",
             file=sys.stderr,
         )
         return 2

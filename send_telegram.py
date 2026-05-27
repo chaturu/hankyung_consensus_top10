@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from html import escape
 from urllib.error import HTTPError, URLError
@@ -20,6 +21,7 @@ from hankyung_consensus_top10 import (
 
 
 TELEGRAM_API_URL = "https://api.telegram.org/bot{token}/sendMessage"
+MAX_CHAT_IDS = 10
 
 
 def build_message(reports: list[TopReport]) -> str:
@@ -80,6 +82,27 @@ def send_telegram_message(
     return body
 
 
+def parse_chat_ids(chat_ids: str | None, fallback_chat_id: str | None) -> list[str]:
+    raw_values = []
+    if chat_ids:
+        raw_values.extend(re.split(r"[\s,;]+", chat_ids.strip()))
+    if fallback_chat_id:
+        raw_values.extend(re.split(r"[\s,;]+", fallback_chat_id.strip()))
+
+    result: list[str] = []
+    seen: set[str] = set()
+    for value in raw_values:
+        chat_id = value.strip()
+        if not chat_id or chat_id in seen:
+            continue
+        seen.add(chat_id)
+        result.append(chat_id)
+
+    if len(result) > MAX_CHAT_IDS:
+        raise ValueError(f"텔레그램 수신 대상은 최대 {MAX_CHAT_IDS}개까지 지원합니다.")
+    return result
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="한경 컨센서스 TOP10 텔레그램 전송")
     parser.add_argument("--dry-run", action="store_true", help="텔레그램 전송 대신 메시지만 출력")
@@ -101,31 +124,42 @@ def main() -> int:
         return 0
 
     bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+    chat_ids_env = os.environ.get("TELEGRAM_CHAT_IDS")
+    fallback_chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     message_thread_id = os.environ.get("TELEGRAM_MESSAGE_THREAD_ID")
 
-    if not bot_token or not chat_id:
+    try:
+        chat_ids = parse_chat_ids(chat_ids_env, fallback_chat_id)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    if not bot_token or not chat_ids:
         print(
-            "환경변수 TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID가 필요합니다.",
+            "환경변수 TELEGRAM_BOT_TOKEN과 TELEGRAM_CHAT_IDS 또는 TELEGRAM_CHAT_ID가 필요합니다.",
             file=sys.stderr,
         )
         return 2
 
-    try:
-        result = send_telegram_message(
-            bot_token=bot_token,
-            chat_id=chat_id,
-            text=message,
-            message_thread_id=message_thread_id,
-        )
-    except (HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
-        print(f"텔레그램 전송 실패: {exc}", file=sys.stderr)
-        return 1
+    failures = 0
+    for index, chat_id in enumerate(chat_ids, start=1):
+        try:
+            result = send_telegram_message(
+                bot_token=bot_token,
+                chat_id=chat_id,
+                text=message,
+                message_thread_id=message_thread_id,
+            )
+        except (HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
+            failures += 1
+            print(f"텔레그램 전송 실패 ({index}/{len(chat_ids)}, chat_id={chat_id}): {exc}", file=sys.stderr)
+            continue
 
-    result_body = result.get("result")
-    message_id = result_body.get("message_id") if isinstance(result_body, dict) else None
-    print(f"텔레그램 전송 완료: message_id={message_id}")
-    return 0
+        result_body = result.get("result")
+        message_id = result_body.get("message_id") if isinstance(result_body, dict) else None
+        print(f"텔레그램 전송 완료 ({index}/{len(chat_ids)}, chat_id={chat_id}): message_id={message_id}")
+
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

@@ -34,8 +34,23 @@ GitHub 저장소의 `Settings > Secrets and variables > Actions > New repository
 | Secret | 설명 |
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | BotFather에서 만든 봇 토큰 |
-| `TELEGRAM_CHAT_ID` | 메시지를 받을 개인/그룹/채널 chat id |
-| `TELEGRAM_MESSAGE_THREAD_ID` | 선택 사항. 텔레그램 포럼 토픽으로 보낼 때만 사용 |
+| `TELEGRAM_CHAT_IDS` | 메시지를 받을 개인/그룹/채널 chat id 목록. 콤마 또는 줄바꿈으로 최대 10개 입력 |
+| `TELEGRAM_CHAT_ID` | 선택 사항. 기존 단일 수신자 방식 호환용 |
+| `TELEGRAM_MESSAGE_THREAD_ID` | 선택 사항. 텔레그램 포럼 토픽으로 보낼 때만 사용. 여러 수신자에 같은 토픽 ID를 적용 |
+
+`TELEGRAM_CHAT_IDS` 예시:
+
+```text
+123456789,-1001234567890,@my_channel
+```
+
+줄바꿈으로 넣어도 됩니다.
+
+```text
+123456789
+-1001234567890
+@my_channel
+```
 
 Secrets 등록 후 `Actions > Send Hankyung Consensus TOP10 > Run workflow`로 수동 실행할 수 있습니다.
 
